@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: 'Outfit', 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html[lang="ar"] body {
+    font-family: 'Cairo', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Playfair Display', 'Cairo', Georgia, serif;
+}
+
+html[lang="ar"] .font-display {
+  font-family: 'Cairo', 'Scheherazade New', sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-quran {
+  font-family: 'Scheherazade New', 'Amiri Quran', serif;
+  line-height: 2.2;
+  word-spacing: 0.08em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tactile-btn {
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.geometric-backdrop {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(13, 110, 82, 0.11) 1px, transparent 0),
+    radial-gradient(circle at 13px 13px, rgba(217, 119, 6, 0.09) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+
+.dark .geometric-backdrop {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(52, 211, 153, 0.09) 1px, transparent 0),
+    radial-gradient(circle at 13px 13px, rgba(245, 158, 11, 0.08) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

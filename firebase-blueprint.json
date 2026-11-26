@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Per-user Mushaf reading position and study preferences, isolated per authenticated UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeSurahNumber": {
+          "type": "integer",
+          "description": "Currently open Surah number (1-114)"
+        },
+        "activeMushafPage": {
+          "type": "integer",
+          "description": "Currently bookmarked 15-line Mushaf page (1-604)"
+        },
+        "translationKey": {
+          "type": "string",
+          "description": "Selected Quran translation key",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "selectedReciterId": {
+          "type": "integer",
+          "description": "Selected reciter identifier (1-50)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "userId",
+        "activeSurahNumber",
+        "activeMushafPage",
+        "translationKey",
+        "selectedReciterId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "A Quranic verse bookmarked by a specific user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[0-9]+:[0-9]+$"
+        },
+        "surahNumber": {
+          "type": "integer"
+        },
+        "surahName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ayah": {
+          "type": "integer"
+        },
+        "arabic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "translation": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "verseKey",
+        "surahNumber",
+        "surahName",
+        "ayah",
+        "arabic",
+        "translation",
+        "createdAt"
+      ]
+    },
+    "UserNote": {
+      "title": "UserNote",
+      "description": "A personal reflection note attached to a Quranic verse for a single user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[0-9]+:[0-9]+$"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "verseKey",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserHifz": {
+      "title": "UserHifz",
+      "description": "Per-verse Hifz memorization confidence level tracked for a single user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "verseKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[0-9]+:[0-9]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["needs_review", "familiar", "mastered"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "verseKey",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private reading state and preferences strictly isolated per user UID."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "Private saved verse bookmarks scoped to a user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/UserNote" },
+      "description": "Private reflection notes scoped to a user."
+    },
+    "/users/{userId}/hifz/{hifzId}": {
+      "schema": { "$ref": "#/entities/UserHifz" },
+      "description": "Private Hifz recall mastery records scoped to a user."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Bayan — Quranic Study, Hifz & Mutashabihat Studio",
+  "description": "An interactive Quranic study, word-by-word analysis, active Hifz memorization, classical Tafsir, and Mutashabihat disambiguation studio powered by UmmahAPI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

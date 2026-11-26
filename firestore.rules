@@ -1,0 +1,234 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidVerseDocId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 20 && id.matches('^[0-9]+_[0-9]+$');
+    }
+
+    function hasValidParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.userId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'activeSurahNumber',
+          'activeMushafPage',
+          'translationKey',
+          'selectedReciterId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'activeSurahNumber',
+          'activeMushafPage',
+          'translationKey',
+          'selectedReciterId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.activeSurahNumber is int
+        && data.activeSurahNumber >= 1
+        && data.activeSurahNumber <= 114
+        && data.activeMushafPage is int
+        && data.activeMushafPage >= 1
+        && data.activeMushafPage <= 604
+        && data.translationKey is string
+        && data.translationKey.size() >= 1
+        && data.translationKey.size() <= 40
+        && data.translationKey.matches('^[a-z0-9_]+$')
+        && data.selectedReciterId is int
+        && data.selectedReciterId >= 1
+        && data.selectedReciterId <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'verseKey',
+          'surahNumber',
+          'surahName',
+          'ayah',
+          'arabic',
+          'translation',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'verseKey',
+          'surahNumber',
+          'surahName',
+          'ayah',
+          'arabic',
+          'translation',
+          'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.verseKey is string
+        && data.verseKey.size() >= 3
+        && data.verseKey.size() <= 16
+        && data.verseKey.matches('^[0-9]+:[0-9]+$')
+        && data.surahNumber is int
+        && data.surahNumber >= 1
+        && data.surahNumber <= 114
+        && data.surahName is string
+        && data.surahName.size() >= 1
+        && data.surahName.size() <= 120
+        && data.ayah is int
+        && data.ayah >= 1
+        && data.ayah <= 286
+        && data.arabic is string
+        && data.arabic.size() >= 1
+        && data.arabic.size() <= 4000
+        && data.translation is string
+        && data.translation.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll(['userId', 'verseKey', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'verseKey', 'content', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.verseKey is string
+        && data.verseKey.size() >= 3
+        && data.verseKey.size() <= 16
+        && data.verseKey.matches('^[0-9]+:[0-9]+$')
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHifz(data, userId) {
+      return data.keys().hasAll(['userId', 'verseKey', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'verseKey', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.verseKey is string
+        && data.verseKey.size() >= 3
+        && data.verseKey.size() <= 16
+        && data.verseKey.matches('^[0-9]+:[0-9]+$')
+        && data.status is string
+        && data.status in ['needs_review', 'familiar', 'mastered']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeSurahNumber',
+          'activeMushafPage',
+          'translationKey',
+          'selectedReciterId',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidVerseDocId(bookmarkId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidVerseDocId(bookmarkId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasValidParentProfile(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidVerseDocId(bookmarkId) && hasValidParentProfile(userId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidVerseDocId(noteId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidVerseDocId(noteId)
+          && isValidNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+        allow update: if isOwner(userId)
+          && isValidVerseDocId(noteId)
+          && isValidNote(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().verseKey == existing().verseKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt'])
+          && hasValidParentProfile(userId);
+        allow delete: if isOwner(userId) && isValidVerseDocId(noteId) && hasValidParentProfile(userId);
+      }
+
+      match /hifz/{hifzId} {
+        allow get: if isOwner(userId) && isValidVerseDocId(hifzId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidVerseDocId(hifzId)
+          && isValidHifz(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentProfile(userId);
+        allow update: if isOwner(userId)
+          && isValidVerseDocId(hifzId)
+          && isValidHifz(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().verseKey == existing().verseKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && hasValidParentProfile(userId);
+        allow delete: if isOwner(userId) && isValidVerseDocId(hifzId) && hasValidParentProfile(userId);
+      }
+    }
+  }
+}
