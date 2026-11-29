@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Play, RefreshCw, Sparkles, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchAyahAudio } from '../services/api';
 import { ActiveAudioTrack, SurahSummary } from '../types/quran';
@@ -15,6 +24,14 @@ interface TajweedStudioProps {
   selectedReciterId: number;
   onPlayTrack: (track: ActiveAudioTrack) => void;
   onOpenSurah: (surahNumber: number, ayahNumber?: number) => void;
+  onRegisterAudioNavigator?: (
+    nav: {
+      onPrev: () => void;
+      onNext: () => void;
+      hasPrev: boolean;
+      hasNext: boolean;
+    } | null
+  ) => void;
 }
 
 interface TajweedQuizItem {
@@ -29,28 +46,73 @@ interface TajweedQuizItem {
 }
 
 const TAJWEED_QUIZ_BANK: TajweedQuizItem[] = [
+  // Ghunnah (3)
   {
-    id: 'q1',
+    id: 'q_ghunnah_1',
     surahNumber: 114,
     ayahNumber: 1,
     surahName: 'An-Nas',
     surahArabic: 'الناس',
     verseKey: '114:1',
-    markup: 'بِرَبِّ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule><rule class=ghunnah>نَّ</rule>اسِ',
+    markup: 'قُلْ أَعُوذُ بِرَبِّ ٱل<rule class=ghunnah>نَّ</rule>اسِ',
     targetCategory: 'ghunnah',
   },
   {
-    id: 'q2',
+    id: 'q_ghunnah_2',
+    surahNumber: 108,
+    ayahNumber: 1,
+    surahName: 'Al-Kawthar',
+    surahArabic: 'الكوثر',
+    verseKey: '108:1',
+    markup: 'إِ<rule class=ghunnah>نَّ</rule>آ أَعْطَيْنَـٰكَ ٱلْكَوْثَرَ',
+    targetCategory: 'ghunnah',
+  },
+  {
+    id: 'q_ghunnah_3',
+    surahNumber: 111,
+    ayahNumber: 4,
+    surahName: 'Al-Masad',
+    surahArabic: 'المسد',
+    verseKey: '111:4',
+    markup: 'وَٱمْرَأَتُهُۥ حَ<rule class=ghunnah>مَّ</rule>الَةَ ٱلْحَطَبِ',
+    targetCategory: 'ghunnah',
+  },
+
+  // Qalqalah (3)
+  {
+    id: 'q_qalqalah_1',
     surahNumber: 112,
     ayahNumber: 1,
     surahName: 'Al-Ikhlas',
     surahArabic: 'الإخلاص',
     verseKey: '112:1',
-    markup: 'قُلْ هُوَ <rule class=ham_wasl>ٱ</rule>للَّهُ أَحَ<rule class=qalaqah>دٌ</rule>',
+    markup: 'قُلْ هُوَ ٱللَّهُ أَحَ<rule class=qalaqah>دٌ</rule>',
     targetCategory: 'qalqalah',
   },
   {
-    id: 'q3',
+    id: 'q_qalqalah_2',
+    surahNumber: 112,
+    ayahNumber: 3,
+    surahName: 'Al-Ikhlas',
+    surahArabic: 'الإخلاص',
+    verseKey: '112:3',
+    markup: 'لَمْ يَلِ<rule class=qalaqah>دْ</rule> وَلَمْ يُولَ<rule class=qalaqah>دْ</rule>',
+    targetCategory: 'qalqalah',
+  },
+  {
+    id: 'q_qalqalah_3',
+    surahNumber: 113,
+    ayahNumber: 1,
+    surahName: 'Al-Falaq',
+    surahArabic: 'الفلق',
+    verseKey: '113:1',
+    markup: 'قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَ<rule class=qalaqah>قِ</rule>',
+    targetCategory: 'qalqalah',
+  },
+
+  // Ikhfa (3)
+  {
+    id: 'q_ikhfa_1',
     surahNumber: 113,
     ayahNumber: 2,
     surahName: 'Al-Falaq',
@@ -60,34 +122,154 @@ const TAJWEED_QUIZ_BANK: TajweedQuizItem[] = [
     targetCategory: 'ikhfa',
   },
   {
-    id: 'q4',
-    surahNumber: 104,
+    id: 'q_ikhfa_2',
+    surahNumber: 107,
+    ayahNumber: 5,
+    surahName: "Al-Ma'un",
+    surahArabic: 'الماعون',
+    verseKey: '107:5',
+    markup: 'ٱلَّذِينَ هُمْ عَ<rule class=ikhafa>ن صَ</rule>لَاتِهِمْ سَاهُونَ',
+    targetCategory: 'ikhfa',
+  },
+  {
+    id: 'q_ikhfa_3',
+    surahNumber: 105,
     ayahNumber: 4,
-    surahName: 'Al-Humazah',
-    surahArabic: 'الهمزة',
-    verseKey: '104:4',
-    markup: 'كَلَّا لَيُ<rule class=iqlab>نۢبَ</rule>ذَنَّ فِى <rule class=ham_wasl>ٱ</rule>لْحُطَمَةِ',
-    targetCategory: 'iqlab',
+    surahName: 'Al-Fil',
+    surahArabic: 'الفيل',
+    verseKey: '105:4',
+    markup: 'تَرْمِيهِ<rule class=ikhafa_shafawi>م بِ</rule>حِجَارَةٍ مِّن سِجِّيلٍ',
+    targetCategory: 'ikhfa',
   },
+
+  // Idgham (3)
   {
-    id: 'q5',
-    surahNumber: 1,
-    ayahNumber: 7,
-    surahName: 'Al-Fatihah',
-    surahArabic: 'الفاتحة',
-    verseKey: '1:7',
-    markup: 'وَلَا <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>ضَّ<rule class=madda_necessary>آ</rule>لِّ<rule class=madda_permissible>ي</rule>نَ',
-    targetCategory: 'madd',
-  },
-  {
-    id: 'q6',
+    id: 'q_idgham_1',
     surahNumber: 97,
     ayahNumber: 3,
     surahName: 'Al-Qadr',
     surahArabic: 'القدر',
     verseKey: '97:3',
-    markup: 'لَيْلَةُ <rule class=ham_wasl>ٱ</rule>لْقَ<rule class=qalaqah>دْ</rule>رِ خَيْرٌ <rule class=idgham_ghunnah>مِّ</rule>نْ أَلْفِ شَهْرٍ',
+    markup: 'لَيْلَةُ ٱلْقَدْرِ خَيْ<rule class=idgham_ghunnah>رٌ مِّ</rule>نْ أَلْفِ شَهْرٍ',
     targetCategory: 'idgham',
+  },
+  {
+    id: 'q_idgham_2',
+    surahNumber: 107,
+    ayahNumber: 4,
+    surahName: "Al-Ma'un",
+    surahArabic: 'الماعون',
+    verseKey: '107:4',
+    markup: 'فَوَيْ<rule class=idgham_wo_ghunnah>لٌ لِّ</rule>لْمُصَلِّينَ',
+    targetCategory: 'idgham',
+  },
+  {
+    id: 'q_idgham_3',
+    surahNumber: 111,
+    ayahNumber: 1,
+    surahName: 'Al-Masad',
+    surahArabic: 'المسد',
+    verseKey: '111:1',
+    markup: 'تَبَّتْ يَدَآ أَبِى لَهَ<rule class=idgham_ghunnah>بٍ وَ</rule>تَبَّ',
+    targetCategory: 'idgham',
+  },
+
+  // Iqlab (3)
+  {
+    id: 'q_iqlab_1',
+    surahNumber: 104,
+    ayahNumber: 4,
+    surahName: 'Al-Humazah',
+    surahArabic: 'الهمزة',
+    verseKey: '104:4',
+    markup: 'كَلَّا لَيُ<rule class=iqlab>نۢبَ</rule>ذَنَّ فِى ٱلْحُطَمَةِ',
+    targetCategory: 'iqlab',
+  },
+  {
+    id: 'q_iqlab_2',
+    surahNumber: 2,
+    ayahNumber: 27,
+    surahName: 'Al-Baqarah',
+    surahArabic: 'البقرة',
+    verseKey: '2:27',
+    markup: 'يَنقُضُونَ عَهْدَ ٱللَّهِ مِ<rule class=iqlab>نۢ بَ</rule>عْدِ مِيثَـٰقِهِۦ',
+    targetCategory: 'iqlab',
+  },
+  {
+    id: 'q_iqlab_3',
+    surahNumber: 96,
+    ayahNumber: 15,
+    surahName: "Al-'Alaq",
+    surahArabic: 'العلق',
+    verseKey: '96:15',
+    markup: 'كَلَّا لَئِن لَّمْ يَنتَهِ لَنَسْفَعَ<rule class=iqlab>ۢا بِ</rule>ٱلنَّاصِيَةِ',
+    targetCategory: 'iqlab',
+  },
+
+  // Madd (3)
+  {
+    id: 'q_madd_1',
+    surahNumber: 1,
+    ayahNumber: 7,
+    surahName: 'Al-Fatihah',
+    surahArabic: 'الفاتحة',
+    verseKey: '1:7',
+    markup: 'وَلَا ٱلضَّ<rule class=madda_necessary>آ</rule>لِّ<rule class=madda_permissible>ي</rule>نَ',
+    targetCategory: 'madd',
+  },
+  {
+    id: 'q_madd_2',
+    surahNumber: 110,
+    ayahNumber: 1,
+    surahName: 'An-Nasr',
+    surahArabic: 'النصر',
+    verseKey: '110:1',
+    markup: 'إِذَا جَ<rule class=madda_obligatory>آ</rule>ءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ',
+    targetCategory: 'madd',
+  },
+  {
+    id: 'q_madd_3',
+    surahNumber: 80,
+    ayahNumber: 33,
+    surahName: "'Abasa",
+    surahArabic: 'عبس',
+    verseKey: '80:33',
+    markup: 'فَإِذَا جَآءَتِ ٱلصَّ<rule class=madda_necessary>آ</rule>خَّةُ',
+    targetCategory: 'madd',
+  },
+
+  // Silent / Wasl (3)
+  {
+    id: 'q_silent_1',
+    surahNumber: 1,
+    ayahNumber: 1,
+    surahName: 'Al-Fatihah',
+    surahArabic: 'الفاتحة',
+    verseKey: '1:1',
+    markup:
+      'بِسْمِ <rule class=ham_wasl>ٱ</rule>للَّهِ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>رَّحْمَـٰنِ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>رَّحِيمِ',
+    targetCategory: 'silent',
+  },
+  {
+    id: 'q_silent_2',
+    surahNumber: 1,
+    ayahNumber: 4,
+    surahName: 'Al-Fatihah',
+    surahArabic: 'الفاتحة',
+    verseKey: '1:4',
+    markup: 'مَـٰلِكِ يَوْمِ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>دِّينِ',
+    targetCategory: 'silent',
+  },
+  {
+    id: 'q_silent_3',
+    surahNumber: 98,
+    ayahNumber: 1,
+    surahName: 'Al-Bayyinah',
+    surahArabic: 'البينة',
+    verseKey: '98:1',
+    markup:
+      'لَمْ يَكُنِ <rule class=ham_wasl>ٱ</rule>لَّذِينَ كَفَرُو<rule class=silent>ا۟</rule> مِنْ أَهْلِ <rule class=ham_wasl>ٱ</rule>لْكِتَـٰبِ',
+    targetCategory: 'silent',
   },
 ];
 
@@ -109,52 +291,123 @@ export default function TajweedStudio({
   selectedReciterId,
   onPlayTrack,
   onOpenSurah,
+  onRegisterAudioNavigator,
 }: TajweedStudioProps) {
   const { lang, isRtl, copy, surahTitle, localizeReciterName } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<TajweedCategory | 'all'>('all');
+  const [quizCategoryFilter, setQuizCategoryFilter] = useState<TajweedCategory | 'all'>('all');
   const [quizIndex, setQuizIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<TajweedCategory | null>(null);
   const [score, setScore] = useState({ answered: 0, correct: 0 });
+  const [activeQueue, setActiveQueue] = useState<{
+    tracks: ActiveAudioTrack[];
+    index: number;
+  } | null>(null);
 
   const visibleRules =
     selectedCategory === 'all'
       ? TAJWEED_GUIDE_RULES
       : TAJWEED_GUIDE_RULES.filter((r) => r.category === selectedCategory);
 
-  const currentQuiz = TAJWEED_QUIZ_BANK[quizIndex % TAJWEED_QUIZ_BANK.length];
+  const quizPool =
+    quizCategoryFilter === 'all'
+      ? TAJWEED_QUIZ_BANK
+      : TAJWEED_QUIZ_BANK.filter((q) => q.targetCategory === quizCategoryFilter);
+
+  const currentQuiz = quizPool[quizIndex % quizPool.length] || TAJWEED_QUIZ_BANK[0];
   const arrowDirClass = isRtl ? 'rotate-180' : '';
 
-  const resolveSurahLabel = (surahNum: number, fallback: string) => {
-    const matched = surahs.find((s) => s.number === surahNum);
-    return matched ? surahTitle(matched) : fallback;
-  };
+  const resolveSurahLabel = useCallback(
+    (surahNum: number, fallback: string) => {
+      const matched = surahs.find((s) => s.number === surahNum);
+      return matched ? surahTitle(matched) : fallback;
+    },
+    [surahs, surahTitle]
+  );
 
-  const handleListen = async (
-    surahNumber: number,
-    ayahNumber: number,
+  useEffect(() => {
+    if (!onRegisterAudioNavigator) return;
+    if (!activeQueue || activeQueue.tracks.length <= 1) {
+      onRegisterAudioNavigator(null);
+      return;
+    }
+
+    onRegisterAudioNavigator({
+      hasPrev: activeQueue.index > 0,
+      hasNext: activeQueue.index < activeQueue.tracks.length - 1,
+      onPrev: () => {
+        if (activeQueue.index <= 0) return;
+        const prevIdx = activeQueue.index - 1;
+        setActiveQueue({ tracks: activeQueue.tracks, index: prevIdx });
+        onPlayTrack(activeQueue.tracks[prevIdx]);
+      },
+      onNext: () => {
+        if (activeQueue.index >= activeQueue.tracks.length - 1) return;
+        const nextIdx = activeQueue.index + 1;
+        setActiveQueue({ tracks: activeQueue.tracks, index: nextIdx });
+        onPlayTrack(activeQueue.tracks[nextIdx]);
+      },
+    });
+  }, [activeQueue, onPlayTrack, onRegisterAudioNavigator]);
+
+  useEffect(() => {
+    return () => {
+      onRegisterAudioNavigator?.(null);
+    };
+  }, [onRegisterAudioNavigator]);
+
+  const handleListenSequence = async (
+    verses: { surahNumber: number; ayahNumber: number }[],
     fallbackSurahName: string
   ) => {
     try {
-      const audio = await fetchAyahAudio(surahNumber, ayahNumber);
-      const reciter =
-        audio.reciters.find((r) => r.id === selectedReciterId) || audio.reciters[0];
-      if (!reciter) return;
-      onPlayTrack({
-        verseKey: `${surahNumber}:${ayahNumber}`,
-        surahNumber,
-        surahName: resolveSurahLabel(surahNumber, fallbackSurahName),
-        ayahNumber,
-        audioUrl: reciter.audio_url,
-        reciterName: localizeReciterName(reciter.name),
-      });
+      const audioResponses = await Promise.all(
+        verses.map((v) => fetchAyahAudio(v.surahNumber, v.ayahNumber))
+      );
+      const tracks: ActiveAudioTrack[] = [];
+      for (let i = 0; i < verses.length; i++) {
+        const v = verses[i];
+        const audio = audioResponses[i];
+        const reciter =
+          audio?.reciters.find((r) => r.id === selectedReciterId) || audio?.reciters[0];
+        if (!reciter) continue;
+        tracks.push({
+          verseKey: `${v.surahNumber}:${v.ayahNumber}`,
+          surahNumber: v.surahNumber,
+          surahName: resolveSurahLabel(v.surahNumber, fallbackSurahName),
+          ayahNumber: v.ayahNumber,
+          audioUrl: reciter.audio_url,
+          reciterName: localizeReciterName(reciter.name),
+        });
+      }
+      if (tracks.length === 0) return;
+      setActiveQueue({ tracks, index: 0 });
+      onPlayTrack(tracks[0]);
     } catch {
       // ignore audio fetch errors gracefully
     }
   };
 
+  const handlePrevQuiz = () => {
+    setSelectedAnswer(null);
+    setQuizIndex((idx) => (idx - 1 + quizPool.length) % quizPool.length);
+  };
+
   const handleNextQuiz = () => {
     setSelectedAnswer(null);
-    setQuizIndex((idx) => (idx + 1) % TAJWEED_QUIZ_BANK.length);
+    setQuizIndex((idx) => (idx + 1) % quizPool.length);
+  };
+
+  const handleSelectQuizFilter = (cat: TajweedCategory | 'all') => {
+    setQuizCategoryFilter(cat);
+    setQuizIndex(0);
+    setSelectedAnswer(null);
+  };
+
+  const handleResetQuiz = () => {
+    setQuizIndex(0);
+    setSelectedAnswer(null);
+    setScore({ answered: 0, correct: 0 });
   };
 
   return (
@@ -273,9 +526,8 @@ export default function TajweedStudio({
                     <button
                       type="button"
                       onClick={() =>
-                        handleListen(
-                          rule.surahNumber,
-                          rule.ayahNumber,
+                        void handleListenSequence(
+                          rule.exampleVerses,
                           rule.exampleRef.split('·')[0].trim()
                         )
                       }
@@ -300,7 +552,7 @@ export default function TajweedStudio({
         })}
       </section>
 
-      <section className="rounded-2xl border border-indigo-600/25 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-50/55 via-white to-amber-50/45 dark:from-[#121722] dark:via-[#101A16] dark:to-[#181912] p-6 sm:p-8 space-y-6 shadow-xs">
+      <section className="rounded-2xl border border-indigo-600/25 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-50/55 via-white to-amber-50/45 dark:from-[#121722] dark:via-[#101A16] dark:to-[#181912] p-5 sm:p-8 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DFDBD0] dark:border-[#1D2B25] pb-4">
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#141B18] dark:text-[#EDF4F2]">
@@ -313,29 +565,97 @@ export default function TajweedStudio({
               </strong>{' '}
               ·{' '}
               {copy.tajweedStudio.questionOf
-                .replace('{n}', String((quizIndex % TAJWEED_QUIZ_BANK.length) + 1))
-                .replace('{total}', String(TAJWEED_QUIZ_BANK.length))}
+                .replace('{n}', String((quizIndex % quizPool.length) + 1))
+                .replace('{total}', String(quizPool.length))}
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResetQuiz}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[#D4CFC2] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-3 py-2 text-xs font-semibold text-[#141B18] dark:text-[#EDF4F2] cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{copy.tajweedStudio.resetDrill}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrevQuiz}
+              className="tactile-btn inline-flex items-center gap-1 rounded-xl border border-[#D4CFC2] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-3 py-2 text-xs font-semibold text-[#141B18] dark:text-[#EDF4F2] cursor-pointer"
+            >
+              <ArrowLeft className={`h-3.5 w-3.5 ${arrowDirClass}`} />
+              <span>{copy.tajweedStudio.prevExample}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextQuiz}
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{copy.tajweedStudio.nextExample}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={handleNextQuiz}
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            onClick={() => handleSelectQuizFilter('all')}
+            className={`tactile-btn rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer ${
+              quizCategoryFilter === 'all'
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-[#DFDBD0] dark:border-[#24352F] bg-white dark:bg-[#101A16] text-[#54605A] dark:text-[#98A69F]'
+            }`}
           >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>{copy.tajweedStudio.nextExample}</span>
+            {copy.tajweedStudio.allRulesQuiz}
           </button>
+          {TAJWEED_LEGEND.map((item) => {
+            const active = quizCategoryFilter === item.category;
+            return (
+              <button
+                key={`qf-${item.category}`}
+                type="button"
+                onClick={() => handleSelectQuizFilter(item.category)}
+                className={`tactile-btn inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer ${
+                  active
+                    ? item.activeBtnClass
+                    : 'border-[#DFDBD0] dark:border-[#24352F] bg-white dark:bg-[#101A16] text-[#141B18] dark:text-[#EDF4F2]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${active ? 'bg-white' : item.swatchClass}`}
+                />
+                <span>{copy.tajweedStudio.legendNames[item.category]} (3)</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="space-y-4">
-          <p className="text-sm font-medium text-[#39423D] dark:text-[#C8D3CD]">
-            {copy.tajweedStudio.quizPrompts[currentQuiz.id]}{' '}
-            <span className="font-mono-tabular text-xs text-[#54605A] dark:text-[#98A69F]">
-              ({lang === 'ar' ? currentQuiz.surahArabic : currentQuiz.surahName} {currentQuiz.verseKey})
-            </span>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-[#39423D] dark:text-[#C8D3CD]">
+              {copy.tajweedStudio.quizPrompts[currentQuiz.id]}{' '}
+              <span className="font-mono-tabular text-xs text-[#54605A] dark:text-[#98A69F]">
+                ({lang === 'ar' ? currentQuiz.surahArabic : currentQuiz.surahName} {currentQuiz.verseKey})
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                void handleListenSequence(
+                  [{ surahNumber: currentQuiz.surahNumber, ayahNumber: currentQuiz.ayahNumber }],
+                  currentQuiz.surahName
+                )
+              }
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#0F5E47] hover:bg-[#0B4635] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer shrink-0"
+            >
+              <Play className="h-3 w-3" />
+              <span>{copy.tajweedStudio.listen}</span>
+            </button>
+          </div>
 
-          <div className="rounded-xl border border-[#DFDBD0] dark:border-[#24352F] bg-white dark:bg-[#0D1614] p-6 text-center">
+          <div className="rounded-xl border border-[#DFDBD0] dark:border-[#24352F] bg-white dark:bg-[#0D1614] p-5 sm:p-6 text-center">
             <p
               dir="rtl"
               lang="ar"
@@ -345,8 +665,8 @@ export default function TajweedStudio({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            {TAJWEED_LEGEND.filter((l) => l.category !== 'silent').map((opt) => {
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            {TAJWEED_LEGEND.map((opt) => {
               const isChosen = selectedAnswer === opt.category;
               const isCorrect = opt.category === currentQuiz.targetCategory;
               const revealed = selectedAnswer !== null;
@@ -373,9 +693,9 @@ export default function TajweedStudio({
                       correct: prev.correct + (opt.category === currentQuiz.targetCategory ? 1 : 0),
                     }));
                   }}
-                  className={`tactile-btn flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold cursor-pointer disabled:cursor-default ${btnStyle}`}
+                  className={`tactile-btn flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold cursor-pointer disabled:cursor-default ${btnStyle}`}
                 >
-                  <span>{copy.tajweedStudio.legendNames[opt.category]}</span>
+                  <span className="truncate">{copy.tajweedStudio.legendNames[opt.category]}</span>
                   {revealed && isCorrect && (
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   )}
@@ -386,6 +706,26 @@ export default function TajweedStudio({
               );
             })}
           </div>
+
+          {selectedAnswer !== null && (
+            <div
+              className={`rounded-xl border p-4 text-xs leading-relaxed ${
+                selectedAnswer === currentQuiz.targetCategory
+                  ? 'border-emerald-600/35 bg-emerald-50/75 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-100'
+                  : 'border-rose-600/35 bg-rose-50/75 text-rose-950 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-100'
+              }`}
+            >
+              <p className="font-semibold">
+                {selectedAnswer === currentQuiz.targetCategory
+                  ? copy.tajweedStudio.correctFeedback
+                  : copy.tajweedStudio.wrongFeedback}{' '}
+                {copy.tajweedStudio.rules[currentQuiz.targetCategory].title}
+              </p>
+              <p className="mt-1 opacity-90">
+                {copy.tajweedStudio.rules[currentQuiz.targetCategory].howToApply}
+              </p>
+            </div>
+          )}
         </div>
       </section>
     </div>

@@ -129,14 +129,14 @@ export default function TopBar({
           aria-hidden="true"
           className="h-1 w-full bg-gradient-to-r from-[#0F5E47] via-[#0E7490] via-[#D99B26] to-[#BE123C]"
         />
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6 lg:px-8 h-16">
-          <div className="flex items-center gap-2.5 shrink-0">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 sm:gap-5 px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={copy.nav.menuLabel}
               aria-expanded={drawerOpen}
-              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[#D8D3C5] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-2.5 py-2 text-xs font-semibold text-[#141A17] dark:text-[#EDF2EF] shadow-xs hover:border-[#0F5E47]/50 dark:hover:border-emerald-500/40 cursor-pointer"
+              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[#D8D3C5] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-semibold text-[#141A17] dark:text-[#EDF2EF] shadow-xs hover:border-[#0F5E47]/50 dark:hover:border-emerald-500/40 cursor-pointer"
             >
               <Menu className="h-4 w-4 text-[#0F5E47] dark:text-emerald-300" />
               <span className="hidden sm:inline">{copy.nav.menuLabel}</span>
@@ -145,14 +145,16 @@ export default function TopBar({
             <button
               type="button"
               onClick={() => onSelectTab('home')}
-              className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 cursor-pointer"
             >
-              <CrestIcon className="h-8 w-8 shrink-0" />
+              <CrestIcon className="h-6 w-6 sm:h-8 sm:w-8 shrink-0" />
               <span
                 dir={lang === 'ar' ? 'rtl' : 'ltr'}
                 lang={lang}
                 className={`${
-                  lang === 'ar' ? 'font-quran text-2xl' : 'font-display text-xl sm:text-2xl tracking-tight'
+                  lang === 'ar'
+                    ? 'font-quran text-lg sm:text-2xl'
+                    : 'font-display text-base sm:text-2xl tracking-tight'
                 } font-semibold bg-gradient-to-r from-[#0F5E47] via-[#0E7490] to-[#B45309] dark:from-emerald-300 dark:via-cyan-300 dark:to-amber-300 bg-clip-text text-transparent`}
               >
                 {lang === 'ar' ? 'التنزيل' : 'Al-Tanzeel'}
@@ -189,7 +191,7 @@ export default function TopBar({
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <div
               role="group"
               aria-label={copy.nav.languageLabel}
@@ -202,7 +204,7 @@ export default function TopBar({
                     key={opt.code}
                     type="button"
                     onClick={() => setLang(opt.code)}
-                    className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    className={`px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       active
                         ? 'bg-gradient-to-r from-[#0F5E47] to-[#0E7490] text-white shadow-xs'
                         : 'text-[#54605A] dark:text-[#98A69F] hover:text-[#141A17] dark:hover:text-white'
@@ -218,7 +220,7 @@ export default function TopBar({
               type="button"
               onClick={onToggleTheme}
               aria-label={isDark ? copy.nav.switchToLight : copy.nav.switchToDark}
-              className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[#D8D3C5] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#141A17] dark:text-[#EDF2EF] shadow-xs hover:border-[#0F4C3A]/50 dark:hover:border-emerald-500/40 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[#D8D3C5] dark:border-[#24352F] bg-white dark:bg-[#101A16] px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-[#141A17] dark:text-[#EDF2EF] shadow-xs hover:border-[#0F4C3A]/50 dark:hover:border-emerald-500/40 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               {isDark ? (
                 <Sun className="h-3.5 w-3.5 text-amber-400" />
@@ -325,9 +327,9 @@ export default function TopBar({
                 type="button"
                 disabled={signingIn}
                 onClick={() => void signInWithGoogle()}
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0F5E47] to-[#0E7490] hover:opacity-95 px-3 py-2 text-xs font-semibold text-white shadow-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                className="tactile-btn inline-flex items-center gap-1 sm:gap-1.5 rounded-xl bg-gradient-to-r from-[#0F5E47] to-[#0E7490] hover:opacity-95 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-white shadow-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
-                <LogIn className="h-3.5 w-3.5" />
+                <LogIn className="h-3.5 w-3.5 shrink-0" />
                 <span>{signingIn ? copy.nav.signingIn : copy.nav.signIn}</span>
               </button>
             )}

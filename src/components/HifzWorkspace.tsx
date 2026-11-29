@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useUserSession } from '../contexts/UserSessionContext';
 import { useI18n } from '../i18n/I18nContext';
 import HifzLab from './HifzLab';
+import MemorizationProgressChart from './MemorizationProgressChart';
 import MutashabihatLab from './MutashabihatLab';
-import { ActiveAudioTrack, HifzStatus, SurahSummary } from '../types/quran';
+import { ActiveAudioTrack, HifzRecord, HifzStatus, SurahSummary } from '../types/quran';
 
 interface HifzWorkspaceProps {
   subTab?: 'recall' | 'mutashabihat';
@@ -11,6 +13,7 @@ interface HifzWorkspaceProps {
   initialSurahNumber: number;
   selectedReciterId: number;
   hifzMap: Record<string, HifzStatus>;
+  hifzRecords?: Record<string, HifzRecord>;
   onUpdateHifz: (verseKey: string, status: HifzStatus) => void;
   onPlayTrack: (track: ActiveAudioTrack) => void;
   onOpenSurah: (surahNumber: number, ayahNumber?: number) => void;
@@ -23,14 +26,27 @@ export default function HifzWorkspace({
   initialSurahNumber,
   selectedReciterId,
   hifzMap,
+  hifzRecords,
   onUpdateHifz,
   onPlayTrack,
   onOpenSurah,
 }: HifzWorkspaceProps) {
   const { copy } = useI18n();
+  const { user, hifzRecords: sessionHifzRecords } = useUserSession();
   const [internalSubTab, setInternalSubTab] = useState<'recall' | 'mutashabihat'>('recall');
   const subTab = controlledSubTab ?? internalSubTab;
   const setSubTab = onChangeSubTab ?? setInternalSubTab;
+
+  const resolvedRecords = useMemo<Record<string, HifzRecord>>(() => {
+    if (hifzRecords) return hifzRecords;
+    if (Object.keys(sessionHifzRecords).length > 0) return sessionHifzRecords;
+    const now = Date.now();
+    const fallback: Record<string, HifzRecord> = {};
+    for (const [key, status] of Object.entries(hifzMap)) {
+      fallback[key] = { status, updatedAt: now };
+    }
+    return fallback;
+  }, [hifzRecords, sessionHifzRecords, hifzMap]);
 
   return (
     <div>
@@ -60,6 +76,11 @@ export default function HifzWorkspace({
           </button>
         </div>
       </div>
+
+      <MemorizationProgressChart
+        hifzRecords={resolvedRecords}
+        isSignedIn={Boolean(user)}
+      />
 
       {subTab === 'recall' ? (
         <HifzLab

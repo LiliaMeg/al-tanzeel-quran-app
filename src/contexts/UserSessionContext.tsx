@@ -35,7 +35,7 @@ import {
   googleProvider,
   handleFirestoreError,
 } from '../firebase';
-import { BookmarkEntry, HifzStatus, TranslationKey } from '../types/quran';
+import { BookmarkEntry, HifzRecord, HifzStatus, TranslationKey } from '../types/quran';
 
 const LEGACY_SHARED_KEYS = [
   'tanzeel.mushaf.page',
@@ -93,6 +93,7 @@ interface UserSessionContextValue {
   bookmarks: BookmarkEntry[];
   notes: Record<string, string>;
   hifzMap: Record<string, HifzStatus>;
+  hifzRecords: Record<string, HifzRecord>;
   updateActiveSurah: (surahNumber: number, pageNumber?: number) => void;
   updateActiveMushafPage: (pageNumber: number) => void;
   updateTranslationKey: (
@@ -121,6 +122,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [hifzMap, setHifzMap] = useState<Record<string, HifzStatus>>({});
+  const [hifzRecords, setHifzRecords] = useState<Record<string, HifzRecord>>({});
 
   const profileEnsuredUidRef = useRef<string | null>(null);
   const translationRef = useRef<TranslationKey>(DEFAULT_TRANSLATION);
@@ -136,6 +138,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
     setBookmarks([]);
     setNotes({});
     setHifzMap({});
+    setHifzRecords({});
   }, []);
 
   // Remove legacy global localStorage keys so a new visitor never inherits previous sessions
@@ -284,6 +287,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
         query(collection(db, 'users', uid, 'hifz'), where('userId', '==', uid)),
         (snap) => {
           const nextMap: Record<string, HifzStatus> = {};
+          const nextRecords: Record<string, HifzRecord> = {};
           snap.forEach((d) => {
             const data = d.data();
             if (
@@ -292,10 +296,21 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
                 data.status === 'familiar' ||
                 data.status === 'mastered')
             ) {
+              const updatedMs =
+                typeof data.updatedAt?.toMillis === 'function'
+                  ? data.updatedAt.toMillis()
+                  : typeof data.createdAt?.toMillis === 'function'
+                    ? data.createdAt.toMillis()
+                    : Date.now();
               nextMap[data.verseKey] = data.status;
+              nextRecords[data.verseKey] = {
+                status: data.status,
+                updatedAt: updatedMs,
+              };
             }
           });
           setHifzMap(nextMap);
+          setHifzRecords(nextRecords);
         },
         (err) => handleFirestoreError(err, OperationType.LIST, hifzPath)
       );
@@ -494,7 +509,12 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
     const docId = toVerseDocId(verseKey);
     if (!docId) return;
 
+    const now = Date.now();
     setHifzMap((prev) => ({ ...prev, [verseKey]: status }));
+    setHifzRecords((prev) => ({
+      ...prev,
+      [verseKey]: { status, updatedAt: now },
+    }));
 
     const uid = auth.currentUser?.uid;
     if (!uid || profileEnsuredUidRef.current !== uid) return;
@@ -576,6 +596,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
       bookmarks,
       notes,
       hifzMap,
+      hifzRecords,
       updateActiveSurah,
       updateActiveMushafPage,
       updateTranslationKey,
@@ -600,6 +621,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
       bookmarks,
       notes,
       hifzMap,
+      hifzRecords,
       updateActiveSurah,
       updateActiveMushafPage,
       updateTranslationKey,

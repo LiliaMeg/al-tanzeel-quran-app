@@ -27,6 +27,7 @@ export default function App() {
     bookmarks,
     notes,
     hifzMap,
+    hifzRecords,
     updateActiveSurah,
     updateActiveMushafPage,
     updateTranslationKey,
@@ -209,6 +210,7 @@ export default function App() {
             initialSurahNumber={activeSurahNumber}
             selectedReciterId={selectedReciterId}
             hifzMap={hifzMap}
+            hifzRecords={hifzRecords}
             onUpdateHifz={updateHifz}
             onPlayTrack={setActiveTrack}
             onOpenSurah={handleOpenSurah}

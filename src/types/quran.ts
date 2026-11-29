@@ -342,6 +342,11 @@ export interface ZakatCalculationResult {
 
 export type HifzStatus = 'needs_review' | 'familiar' | 'mastered';
 
+export interface HifzRecord {
+  status: HifzStatus;
+  updatedAt: number;
+}
+
 export interface BookmarkEntry {
   verseKey: string;
   surahNumber: number;

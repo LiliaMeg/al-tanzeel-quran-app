@@ -60,6 +60,188 @@ function pruneCacheIfNeeded() {
   if (oldestKey) cache.delete(oldestKey);
 }
 
+interface IndexedQuranVerse {
+  verse_key: string;
+  surah_number: number;
+  surah_name: string;
+  ayah: number;
+  arabic: string;
+  transliteration: string;
+  translation: string;
+  normBare: string;
+  normDagger: string;
+}
+
+let quranIndexPromise: Promise<IndexedQuranVerse[]> | null = null;
+let quranIndexCache: IndexedQuranVerse[] | null = null;
+
+function stripArabicMarks(text: string): string {
+  return text
+    .replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\u06E5\u06E6]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ة/g, 'ه');
+}
+
+function normalizeArabicBare(text: string): string {
+  return stripArabicMarks(text)
+    .replace(/[\u0640\u0670]/g, '')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\u0621-\u064A\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeArabicWithDagger(text: string): string {
+  return stripArabicMarks(text)
+    .replace(/و[\u0640]?\u0670/g, 'ا')
+    .replace(/ى[\u0640]?\u0670/g, 'ي')
+    .replace(/\u0640?\u0670/g, 'ا')
+    .replace(/\u0640/g, '')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\u0621-\u064A\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function loadQuranSearchIndex(): Promise<IndexedQuranVerse[]> {
+  if (quranIndexCache) return quranIndexCache;
+  if (quranIndexPromise) return quranIndexPromise;
+
+  quranIndexPromise = (async () => {
+    const seen = new Set<string>();
+    const collected: IndexedQuranVerse[] = [];
+
+    for (let start = 1; start <= 30; start += 6) {
+      const batchNums = Array.from({ length: 6 }, (_, i) => start + i).filter((n) => n <= 30);
+      const batch = await Promise.all(
+        batchNums.map(async (juzNum) => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          try {
+            const res = await fetch(`${UMMAH_BASE_URL}/quran/juz/${juzNum}`, {
+              headers: { Accept: 'application/json', 'User-Agent': 'Al-Tanzeel/1.0' },
+              signal: controller.signal,
+            });
+            if (!res.ok) return [];
+            const json = (await res.json()) as {
+              success?: boolean;
+              data?: {
+                verses?: {
+                  verse_key: string;
+                  surah_name?: string;
+                  ayah: number;
+                  arabic: string;
+                  transliteration?: string;
+                  translations?: Record<string, string>;
+                }[];
+              };
+            };
+            return json.data?.verses || [];
+          } catch {
+            return [];
+          } finally {
+            clearTimeout(timeout);
+          }
+        })
+      );
+
+      for (const verse of batch.flat()) {
+        if (!verse?.verse_key || seen.has(verse.verse_key)) continue;
+        seen.add(verse.verse_key);
+        const surahNum = Number(verse.verse_key.split(':')[0]) || 1;
+        collected.push({
+          verse_key: verse.verse_key,
+          surah_number: surahNum,
+          surah_name: verse.surah_name || `Surah ${surahNum}`,
+          ayah: Number(verse.ayah) || Number(verse.verse_key.split(':')[1]) || 1,
+          arabic: verse.arabic || '',
+          transliteration: verse.transliteration || '',
+          translation:
+            verse.translations?.sahih_international ||
+            Object.values(verse.translations || {})[0] ||
+            '',
+          normBare: normalizeArabicBare(verse.arabic || ''),
+          normDagger: normalizeArabicWithDagger(verse.arabic || ''),
+        });
+      }
+    }
+
+    if (collected.length > 0) {
+      quranIndexCache = collected;
+    } else {
+      quranIndexPromise = null;
+    }
+    return collected;
+  })();
+
+  return quranIndexPromise;
+}
+
+function searchIndexedArabic(verses: IndexedQuranVerse[], rawQuery: string, limit: number) {
+  const qb = normalizeArabicBare(rawQuery);
+  const qd = normalizeArabicWithDagger(rawQuery);
+  if (!qb && !qd) return [];
+
+  const tokensBare = qb.split(' ').filter(Boolean);
+  const tokensDagger = qd.split(' ').filter(Boolean);
+  const singleBareNoAl =
+    tokensBare.length === 1 && tokensBare[0].startsWith('ال') && tokensBare[0].length > 4
+      ? tokensBare[0].slice(2)
+      : null;
+  const singleDaggerNoAl =
+    tokensDagger.length === 1 && tokensDagger[0].startsWith('ال') && tokensDagger[0].length > 4
+      ? tokensDagger[0].slice(2)
+      : null;
+
+  const exactPhraseHits: IndexedQuranVerse[] = [];
+  const tokenHits: IndexedQuranVerse[] = [];
+  const stemHits: IndexedQuranVerse[] = [];
+
+  for (const v of verses) {
+    const hasExactPhrase =
+      (qb && (v.normBare.includes(qb) || v.normDagger.includes(qb))) ||
+      (qd && (v.normDagger.includes(qd) || v.normBare.includes(qd)));
+
+    if (hasExactPhrase) {
+      exactPhraseHits.push(v);
+      continue;
+    }
+
+    if (tokensBare.length > 1) {
+      const allBare = tokensBare.every((t) => v.normBare.includes(t) || v.normDagger.includes(t));
+      const allDagger = tokensDagger.every((t) => v.normDagger.includes(t) || v.normBare.includes(t));
+      if (allBare || allDagger) {
+        tokenHits.push(v);
+        continue;
+      }
+    }
+
+    if (
+      singleBareNoAl &&
+      (v.normBare.includes(singleBareNoAl) ||
+        v.normDagger.includes(singleBareNoAl) ||
+        (singleDaggerNoAl &&
+          (v.normDagger.includes(singleDaggerNoAl) || v.normBare.includes(singleDaggerNoAl))))
+    ) {
+      stemHits.push(v);
+    }
+  }
+
+  const combined = [...exactPhraseHits, ...tokenHits, ...stemHits].slice(0, limit);
+  return combined.map((v) => ({
+    verse_key: v.verse_key,
+    surah_number: v.surah_number,
+    surah_name: v.surah_name,
+    ayah: v.ayah,
+    arabic: v.arabic,
+    transliteration: v.transliteration,
+    matched_in: 'arabic',
+    translation: v.translation,
+  }));
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json());
@@ -86,6 +268,72 @@ async function startServer() {
       res.json({ results: data.results || [] });
     } catch {
       res.status(502).json({ results: [] });
+    }
+  });
+
+  app.get('/api/ummah/quran/search', async (req: Request, res: Response) => {
+    const rawQuery = String(req.query.q || '').trim();
+    const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 25));
+
+    if (!rawQuery) {
+      res.json({
+        success: true,
+        service: 'quran-search',
+        data: { query: '', results_count: 0, limit, results: [] },
+      });
+      return;
+    }
+
+    const hasArabic = /[\u0600-\u06FF]/.test(rawQuery);
+    if (hasArabic) {
+      const index = await loadQuranSearchIndex();
+      if (index.length > 0) {
+        const results = searchIndexedArabic(index, rawQuery, limit);
+        res.json({
+          success: true,
+          service: 'quran-search',
+          data: {
+            query: rawQuery,
+            searched_in: ['arabic'],
+            results_count: results.length,
+            limit,
+            results,
+          },
+        });
+        return;
+      }
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      const targetUrl = `${UMMAH_BASE_URL}/quran/search?q=${encodeURIComponent(rawQuery)}&limit=${limit}`;
+      const upstream = await fetch(targetUrl, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'Nur-Al-Majeed/1.0',
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      const contentType = upstream.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        res.status(502).json({
+          success: false,
+          error: 'Upstream service returned non-JSON response.',
+        });
+        return;
+      }
+
+      const payload = await upstream.json();
+      res.status(upstream.status).json(payload);
+    } catch (err) {
+      const message =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Upstream request timed out.'
+          : 'Failed to reach UmmahAPI.';
+      res.status(504).json({ success: false, error: message });
     }
   });
 
@@ -211,6 +459,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Nur Al-Majeed server listening on http://0.0.0.0:${PORT}`);
+    void loadQuranSearchIndex().catch(() => null);
   });
 }
 

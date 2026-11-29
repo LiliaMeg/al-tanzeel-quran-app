@@ -106,7 +106,12 @@ export default function MushafWorkspace({
             <button
               key={item.id}
               type="button"
-              onClick={() => onChangeMode(item.id)}
+              onClick={() => {
+                if (item.id !== 'surah' && item.id !== 'tajweed') {
+                  onRegisterAudioNavigator(null);
+                }
+                onChangeMode(item.id);
+              }}
               className={`tactile-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 mode === item.id
                   ? item.activeClass
@@ -160,6 +165,7 @@ export default function MushafWorkspace({
           selectedReciterId={selectedReciterId}
           onPlayTrack={onPlayTrack}
           onOpenSurah={onOpenSurahFromSearch}
+          onRegisterAudioNavigator={onRegisterAudioNavigator}
         />
       )}
 

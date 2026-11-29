@@ -175,7 +175,12 @@ export interface AppCopy {
     quizTitle: string;
     scoreLabel: string;
     questionOf: string;
+    prevExample: string;
     nextExample: string;
+    resetDrill: string;
+    allRulesQuiz: string;
+    correctFeedback: string;
+    wrongFeedback: string;
     legendNames: Record<TajweedCategory, string>;
     rules: Record<
       TajweedCategory,
@@ -259,6 +264,17 @@ export interface AppCopy {
     clickBlankPrompt: string;
     errorsCountLabel: string;
     hintsCountLabel: string;
+    progressTitle: string;
+    progressSubtitle: string;
+    progressTotalLabel: string;
+    progressLast30Label: string;
+    progressTodayLabel: string;
+    progressModeCumulative: string;
+    progressModeDaily: string;
+    progressTooltipCumulative: string;
+    progressTooltipDaily: string;
+    progressEmptyHint: string;
+    progressSignInNote: string;
   };
   mutashabihat: {
     stats: string;
@@ -566,10 +582,15 @@ const COPY_AR: AppCopy = {
     applicationLabel: 'طريقة الأداء: ',
     listen: 'استماع',
     openSurah: 'فتح السورة',
-    quizTitle: 'اختبار تمييز أحكام التجويد',
+    quizTitle: 'اختبار تمييز أحكام التجويد والتدريب العملي',
     scoreLabel: 'النتيجة:',
     questionOf: 'السؤال {n} من {total}',
+    prevExample: 'السابق',
     nextExample: 'المثال التالي',
+    resetDrill: 'إعادة التمرين',
+    allRulesQuiz: 'كل الأحكام (21)',
+    correctFeedback: 'أحسنت! إجابة صحيحة:',
+    wrongFeedback: 'إجابة غير صحيحة — الحكم الصحيح هو:',
     legendNames: {
       ghunnah: 'الغُنّة',
       idgham: 'الإدغام',
@@ -645,12 +666,27 @@ const COPY_AR: AppCopy = {
       },
     },
     quizPrompts: {
-      q1: 'حدّد الحكم التجويدي الملوّن بالأخضر الزمردي على (نَّ):',
-      q2: 'حدّد الحكم التجويدي الملوّن بالعنبري على (دٌ) عند الوقف:',
-      q3: 'حدّد حكم النطق المخفى الملوّن بالأزرق السماوي على (ن شَ):',
-      q4: 'حدّد حكم القلب الملوّن بالنيلي على (نۢبَ):',
-      q5: 'حدّد المدّ اللازم ذو الست حركات الملوّن بالوردي القاني على (آ):',
-      q6: 'حدّد حكم الإدغام بغنة الملوّن بالتركوازي على (مِّ):',
+      q_ghunnah_1: 'حدّد الحكم التجويدي الملوّن بالأخضر الزمردي على النون المشددة (نَّ):',
+      q_ghunnah_2: 'حدّد الحكم التجويدي الملوّن بالأخضر على النون المشددة في (إِنَّا):',
+      q_ghunnah_3: 'حدّد الحكم التجويدي الملوّن بالأخضر على الميم المشددة في (حَمَّالَةَ):',
+      q_qalqalah_1: 'حدّد الحكم التجويدي الملوّن بالعنبري على الدال الموقوف عليها (دٌ):',
+      q_qalqalah_2: 'حدّد الحكم التجويدي الملوّن بالعنبري على الدال الساكنة في (يَلِدْ / يُولَدْ):',
+      q_qalqalah_3: 'حدّد الحكم التجويدي الملوّن بالعنبري على القاف عند الوقف (قِ):',
+      q_ikhfa_1: 'حدّد الحكم الملوّن بالأزرق السماوي عند النون الساكنة قبل الشين (ن شَ):',
+      q_ikhfa_2: 'حدّد الحكم الملوّن بالأزرق السماوي عند النون الساكنة قبل الصاد (ن صَ):',
+      q_ikhfa_3: 'حدّد الحكم الشفوي الملوّن بالأزرق عند الميم الساكنة قبل الباء (م بِ):',
+      q_idgham_1: 'حدّد الحكم الملوّن بالتركوازي عند التقاء التنوين بالميم (رٌ مِّ):',
+      q_idgham_2: 'حدّد الحكم الملوّن عند التقاء التنوين باللام بغير غنة (لٌ لِّ):',
+      q_idgham_3: 'حدّد الحكم الملوّن بالتركوازي عند التقاء التنوين بالواو (بٍ وَ):',
+      q_iqlab_1: 'حدّد الحكم الملوّن بالنيلي عند النون الساكنة قبل الباء (نۢبَ):',
+      q_iqlab_2: 'حدّد الحكم الملوّن بالنيلي في قوله تعالى (مِنۢ بَعْدِ):',
+      q_iqlab_3: 'حدّد الحكم الملوّن بالنيلي عند التنوين قبل الباء (ۢا بِ):',
+      q_madd_1: 'حدّد حكم المدّ اللازم الملوّن بالوردي القاني على الألف (آ):',
+      q_madd_2: 'حدّد حكم المدّ الواجب المتصل الملوّن بالأحمر على (جَآءَ):',
+      q_madd_3: 'حدّد حكم المدّ اللازم الكلمي المثقل الملوّن على (ٱلصَّآخَّةُ):',
+      q_silent_1: 'حدّد حكم الأحرف الرمادية الساقطة في الوصل (ٱ و اللام الشمسية):',
+      q_silent_2: 'حدّد حكم همزة الوصل واللام الشمسية المظللة بالرمادي في (ٱلدِّينِ):',
+      q_silent_3: 'حدّد حكم همزة الوصل والألف الفارقة الرمادية في (كَفَرُوا۟):',
     },
   },
   searchStudio: {
@@ -733,6 +769,17 @@ const COPY_AR: AppCopy = {
     clickBlankPrompt: 'اضغط على أي فراغ مخفي لإدخال الكلمة والتحقق من حفظك',
     errorsCountLabel: 'الأخطاء:',
     hintsCountLabel: 'كشف:',
+    progressTitle: 'تقدّم الحفظ',
+    progressSubtitle: 'تتبّع عدد الآيات المحفوظة خلال آخر 30 يوماً',
+    progressTotalLabel: 'إجمالي المحفوظ',
+    progressLast30Label: 'خلال 30 يوماً',
+    progressTodayLabel: 'اليوم',
+    progressModeCumulative: 'التراكمي',
+    progressModeDaily: 'اليومي',
+    progressTooltipCumulative: 'إجمالي الآيات المحفوظة',
+    progressTooltipDaily: 'آيات محفوظة في هذا اليوم',
+    progressEmptyHint: 'قيّم الآيات كـ «متقَن» أثناء التدريب لمشاهدة منحنى آخر 30 يوماً.',
+    progressSignInNote: 'سجّل الدخول لحفظ سجل الثلاثين يوماً ومزامنته عبر أجهزتك.',
   },
   mutashabihat: {
     stats: '1,211 موضعاً · 2,389 آية متشابهة · 81 سورة',
@@ -1052,7 +1099,12 @@ const COPY_EN: AppCopy = {
     quizTitle: 'Tajweed Rule Identifier Drill',
     scoreLabel: 'Score:',
     questionOf: 'Question {n} of {total}',
+    prevExample: 'Previous',
     nextExample: 'Next Example',
+    resetDrill: 'Reset Drill',
+    allRulesQuiz: 'All Rules (21)',
+    correctFeedback: 'Correct! Rule identified:',
+    wrongFeedback: 'Not quite — the highlighted rule is:',
     legendNames: {
       ghunnah: 'Ghunnah',
       idgham: 'Idgham',
@@ -1128,12 +1180,27 @@ const COPY_EN: AppCopy = {
       },
     },
     quizPrompts: {
-      q1: 'Identify the rule highlighted in emerald green on نَّ:',
-      q2: 'Identify the echoing rule highlighted in amber on دٌ at the stop:',
-      q3: 'Identify the concealed pronunciation highlighted in sky blue on ن شَ:',
-      q4: 'Identify the conversion rule highlighted in indigo on نۢبَ:',
-      q5: 'Identify the 6-count prolongation highlighted in rose/crimson on آ:',
-      q6: 'Identify the merging rule with nasalization highlighted in teal on مِّ:',
+      q_ghunnah_1: 'Identify the rule highlighted in emerald green on نَّ:',
+      q_ghunnah_2: 'Identify the nasalized rule highlighted in green on إِنَّا:',
+      q_ghunnah_3: 'Identify the rule highlighted in green on Meem Mushaddadah in حَمَّالَةَ:',
+      q_qalqalah_1: 'Identify the echoing rule highlighted in amber on دٌ at the stop:',
+      q_qalqalah_2: 'Identify the echoing bounce highlighted in amber on يَلِدْ / يُولَدْ:',
+      q_qalqalah_3: 'Identify the echoing stop rule highlighted in amber on قِ:',
+      q_ikhfa_1: 'Identify the concealed rule highlighted in sky blue on ن شَ:',
+      q_ikhfa_2: 'Identify the concealed rule highlighted in sky blue on ن صَ:',
+      q_ikhfa_3: 'Identify the labial concealment rule highlighted in cyan on م بِ:',
+      q_idgham_1: 'Identify the merging rule with nasalization highlighted in teal on رٌ مِّ:',
+      q_idgham_2: 'Identify the complete merging rule without nasalization on لٌ لِّ:',
+      q_idgham_3: 'Identify the merging rule with Ghunnah highlighted in teal on بٍ وَ:',
+      q_iqlab_1: 'Identify the conversion rule highlighted in indigo on نۢبَ:',
+      q_iqlab_2: 'Identify the conversion rule highlighted in indigo on مِنۢ بَعْدِ:',
+      q_iqlab_3: 'Identify the tanween-to-meem conversion highlighted in indigo on ۢا بِ:',
+      q_madd_1: 'Identify the 6-count prolongation highlighted in crimson on آ:',
+      q_madd_2: 'Identify the obligatory connected prolongation highlighted in red on جَآءَ:',
+      q_madd_3: 'Identify the 6-count necessary prolongation highlighted on ٱلصَّآخَّةُ:',
+      q_silent_1: 'Identify the gray letters omitted during connected recitation (ٱ and Laam):',
+      q_silent_2: 'Identify the silent Wasl and assimilated Laam in gray on ٱلدِّينِ:',
+      q_silent_3: 'Identify the silent Alif and Wasl highlighted in gray in كَفَرُوا۟:',
     },
   },
   searchStudio: {
@@ -1216,6 +1283,17 @@ const COPY_EN: AppCopy = {
     clickBlankPrompt: 'Tap any veiled slot to type the missing Arabic word and verify recall',
     errorsCountLabel: 'Mistakes:',
     hintsCountLabel: 'Hints:',
+    progressTitle: 'Memorization Progress',
+    progressSubtitle: 'Tracks memorized Ayahs over the last 30 days',
+    progressTotalLabel: 'Total Memorized',
+    progressLast30Label: 'Last 30 Days',
+    progressTodayLabel: 'Today',
+    progressModeCumulative: 'Cumulative',
+    progressModeDaily: 'Daily',
+    progressTooltipCumulative: 'Total Memorized Ayahs',
+    progressTooltipDaily: 'Memorized on Day',
+    progressEmptyHint: 'Mark Ayahs as Mastered during recall practice to track your 30-day curve.',
+    progressSignInNote: 'Sign in with Google to save and sync your 30-day memorization history.',
   },
   mutashabihat: {
     stats: '1,211 Entries · 2,389 Similar Pairs · 81 Surahs',

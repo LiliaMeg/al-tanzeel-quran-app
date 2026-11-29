@@ -102,6 +102,20 @@ export const TAJWEED_STYLE_MAP: Record<string, TajweedStyleMeta> = {
     arabicName: 'مَدّ وَاجِب مُتَّصِل',
     category: 'madd',
   },
+  madda_obligatory_mottasel: {
+    className: 'text-red-700 dark:text-red-400',
+    highlightClassName: 'bg-red-500/20 rounded px-0.5 text-red-800 dark:text-red-300',
+    label: 'Madd Wajib Muttasil (4–5 counts)',
+    arabicName: 'مَدّ وَاجِب مُتَّصِل',
+    category: 'madd',
+  },
+  madda_obligatory_monfasel: {
+    className: 'text-pink-700 dark:text-pink-400',
+    highlightClassName: 'bg-pink-500/20 rounded px-0.5 text-pink-800 dark:text-pink-300',
+    label: "Madd Ja'iz Munfasil (4–5 counts)",
+    arabicName: 'مَدّ جَائِز مُنْفَصِل',
+    category: 'madd',
+  },
   madda_necessary: {
     className: 'text-red-800 dark:text-red-300 font-semibold',
     highlightClassName: 'bg-red-500/25 rounded px-0.5 text-red-900 dark:text-red-200 font-semibold',
@@ -124,6 +138,13 @@ export const TAJWEED_STYLE_MAP: Record<string, TajweedStyleMeta> = {
     category: 'silent',
   },
   silent: {
+    className: 'text-stone-400 dark:text-stone-500',
+    highlightClassName: 'bg-stone-500/20 rounded px-0.5 text-stone-600 dark:text-stone-300',
+    label: 'Silent Letter',
+    arabicName: 'حَرْف صَامِت',
+    category: 'silent',
+  },
+  slnt: {
     className: 'text-stone-400 dark:text-stone-500',
     highlightClassName: 'bg-stone-500/20 rounded px-0.5 text-stone-600 dark:text-stone-300',
     label: 'Silent Letter',
@@ -212,6 +233,7 @@ export interface TajweedGuideRule {
   exampleRef: string;
   surahNumber: number;
   ayahNumber: number;
+  exampleVerses: { surahNumber: number; ayahNumber: number }[];
   cardTint: string;
   badgeColor: string;
 }
@@ -232,6 +254,7 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'An-Nas · 114:1',
     surahNumber: 114,
     ayahNumber: 1,
+    exampleVerses: [{ surahNumber: 114, ayahNumber: 1 }],
     cardTint:
       'border-emerald-600/30 bg-gradient-to-br from-emerald-50/80 to-white dark:border-emerald-500/25 dark:from-emerald-950/30 dark:to-[#101A16]',
     badgeColor: 'text-emerald-700 dark:text-emerald-300',
@@ -251,6 +274,10 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'Al-Ikhlas · 112:1–2',
     surahNumber: 112,
     ayahNumber: 1,
+    exampleVerses: [
+      { surahNumber: 112, ayahNumber: 1 },
+      { surahNumber: 112, ayahNumber: 2 },
+    ],
     cardTint:
       'border-amber-600/35 bg-gradient-to-br from-amber-50/85 to-white dark:border-amber-500/25 dark:from-amber-950/25 dark:to-[#101A16]',
     badgeColor: 'text-amber-700 dark:text-amber-300',
@@ -270,6 +297,10 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'Al-Falaq · 113:2–3',
     surahNumber: 113,
     ayahNumber: 2,
+    exampleVerses: [
+      { surahNumber: 113, ayahNumber: 2 },
+      { surahNumber: 113, ayahNumber: 3 },
+    ],
     cardTint:
       'border-sky-600/30 bg-gradient-to-br from-sky-50/80 to-white dark:border-sky-500/25 dark:from-sky-950/30 dark:to-[#101A16]',
     badgeColor: 'text-sky-700 dark:text-sky-300',
@@ -285,10 +316,14 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     howToApply:
       'Bypass the Noon tip and step straight into the doubled second letter; hold the nasal hum only for ي ن م و.',
     exampleMarkup:
-      'لَهُۥ كُفُ<rule class=idgham_wo_ghunnah>وًا أَ</rule>حَدٌ · خَيْرٌ <rule class=idgham_ghunnah>مِّ</rule>نْ أَلْفِ شَهْرٍ',
+      'وَلَمْ يَكُ<rule class=idgham_wo_ghunnah>ن لَّ</rule>هُۥ كُفُوًا أَحَدٌ · خَيْ<rule class=idgham_ghunnah>رٌ مِّ</rule>نْ أَلْفِ شَهْرٍ',
     exampleRef: 'Al-Ikhlas · 112:4 / Al-Qadr · 97:3',
-    surahNumber: 97,
-    ayahNumber: 3,
+    surahNumber: 112,
+    ayahNumber: 4,
+    exampleVerses: [
+      { surahNumber: 112, ayahNumber: 4 },
+      { surahNumber: 97, ayahNumber: 3 },
+    ],
     cardTint:
       'border-teal-600/30 bg-gradient-to-br from-teal-50/80 to-white dark:border-teal-500/25 dark:from-teal-950/30 dark:to-[#101A16]',
     badgeColor: 'text-teal-700 dark:text-teal-300',
@@ -308,6 +343,7 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'Al-Humazah · 104:4',
     surahNumber: 104,
     ayahNumber: 4,
+    exampleVerses: [{ surahNumber: 104, ayahNumber: 4 }],
     cardTint:
       'border-indigo-600/30 bg-gradient-to-br from-indigo-50/80 to-white dark:border-indigo-500/25 dark:from-indigo-950/30 dark:to-[#101A16]',
     badgeColor: 'text-indigo-700 dark:text-indigo-300',
@@ -327,6 +363,7 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'Al-Fatihah · 1:7',
     surahNumber: 1,
     ayahNumber: 7,
+    exampleVerses: [{ surahNumber: 1, ayahNumber: 7 }],
     cardTint:
       'border-rose-600/30 bg-gradient-to-br from-rose-50/80 to-white dark:border-rose-500/25 dark:from-rose-950/25 dark:to-[#101A16]',
     badgeColor: 'text-rose-700 dark:text-rose-300',
@@ -346,6 +383,7 @@ export const TAJWEED_GUIDE_RULES: TajweedGuideRule[] = [
     exampleRef: 'Al-Fatihah · 1:1',
     surahNumber: 1,
     ayahNumber: 1,
+    exampleVerses: [{ surahNumber: 1, ayahNumber: 1 }],
     cardTint:
       'border-stone-500/30 bg-gradient-to-br from-stone-100/80 to-white dark:border-stone-600/30 dark:from-stone-900/40 dark:to-[#101A16]',
     badgeColor: 'text-stone-600 dark:text-stone-300',
